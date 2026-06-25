@@ -1,5 +1,7 @@
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrcode = require("qrcode-terminal");
+const QRCode = require("qrcode");
+const path = require("path");
 const Anthropic = require("@anthropic-ai/sdk").default;
 require("dotenv").config();
 
@@ -27,7 +29,7 @@ async function getAIResponse(chatId, content) {
   }
 
   const response = await anthropic.messages.create({
-    model: "claude-sonnet-4-20250514",
+    model: "claude-haiku-4-5-20251001",
     max_tokens: 1024,
     system: SYSTEM_PROMPT,
     messages: history,
@@ -43,13 +45,18 @@ const client = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: {
     headless: true,
+    executablePath: "/Users/fidel/.cache/puppeteer/chrome/mac_arm-150.0.7871.24/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   },
 });
 
-client.on("qr", (qr) => {
-  console.log("Scan this QR code with your WhatsApp:");
-  qrcode.generateTerminal(qr, { small: true });
+client.on("qr", async (qr) => {
+  console.log("Scan this QR code with your WhatsApp:\n");
+  qrcode.generate(qr, { small: true });
+  const qrPath = path.join(__dirname, "qr.png");
+  await QRCode.toFile(qrPath, qr);
+  console.log(`\nQR also saved as image: ${qrPath}`);
+  console.log("If you can't see the QR above, open qr.png in Finder.");
 });
 
 client.on("ready", () => {
